@@ -153,6 +153,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.workloads_sap_single_node_virtual_instances : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_single_node_virtual_instances : (
+        length(trimspace(v.app_location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_single_node_virtual_instances : (
         length(v.sap_fqdn) >= 2 && length(v.sap_fqdn) <= 34
       )
     ])
@@ -204,7 +220,7 @@ EOT
         contains(["RedHat", "SUSE"], v.single_server_configuration.virtual_machine_configuration.image.publisher)
       )
     ])
-    error_message = "must be one of: RedHat, SUSE"
+    error_message = "must be one of: \"RedHat\", \"SUSE\""
   }
   validation {
     condition = alltrue([
@@ -260,7 +276,7 @@ EOT
         v.single_server_configuration.database_type == null || (contains(["DB2", "HANA"], v.single_server_configuration.database_type))
       )
     ])
-    error_message = "must be one of: DB2, HANA"
+    error_message = "must be one of: \"DB2\", \"HANA\""
   }
   validation {
     condition = alltrue([
@@ -268,7 +284,7 @@ EOT
         v.single_server_configuration.disk_volume_configuration == null || alltrue([for item in v.single_server_configuration.disk_volume_configuration : (contains(["backup", "hana/data", "hana/log", "hana/shared", "os", "usr/sap"], item.volume_name))])
       )
     ])
-    error_message = "must be one of: backup, hana/data, hana/log, hana/shared, os, usr/sap"
+    error_message = "must be one of: \"backup\", \"hana/data\", \"hana/log\", \"hana/shared\", \"os\", \"usr/sap\""
   }
   validation {
     condition = alltrue([
@@ -284,7 +300,7 @@ EOT
         v.single_server_configuration.disk_volume_configuration == null || alltrue([for item in v.single_server_configuration.disk_volume_configuration : (contains(["Premium_LRS", "PremiumV2_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "UltraSSD_LRS"], item.sku_name))])
       )
     ])
-    error_message = "must be one of: Premium_LRS, PremiumV2_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS"
+    error_message = "must be one of: \"Premium_LRS\", \"PremiumV2_LRS\", \"Premium_ZRS\", \"Standard_LRS\", \"StandardSSD_LRS\", \"StandardSSD_ZRS\", \"UltraSSD_LRS\""
   }
   validation {
     condition = alltrue([
@@ -292,7 +308,7 @@ EOT
         v.single_server_configuration.virtual_machine_resource_names == null || (v.single_server_configuration.virtual_machine_resource_names.data_disk == null || alltrue([for item in v.single_server_configuration.virtual_machine_resource_names.data_disk : (contains(["default"], item.volume_name))]))
       )
     ])
-    error_message = "must be one of: default"
+    error_message = "must be one of: \"default\""
   }
   validation {
     condition = alltrue([
@@ -340,7 +356,7 @@ EOT
         contains(["NonProd", "Prod"], v.environment)
       )
     ])
-    error_message = "must be one of: NonProd, Prod"
+    error_message = "must be one of: \"NonProd\", \"Prod\""
   }
   validation {
     condition = alltrue([
@@ -348,7 +364,7 @@ EOT
         contains(["ECC", "Other", "S4HANA"], v.sap_product)
       )
     ])
-    error_message = "must be one of: ECC, Other, S4HANA"
+    error_message = "must be one of: \"ECC\", \"Other\", \"S4HANA\""
   }
   validation {
     condition = alltrue([
@@ -356,7 +372,15 @@ EOT
         v.identity == null || (contains(["UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned"
+    error_message = "must be one of: \"UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_single_node_virtual_instances : (
+        v.identity == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -396,7 +420,7 @@ EOT
         v.managed_resources_network_access_type == null || (contains(["Private", "Public"], v.managed_resources_network_access_type))
       )
     ])
-    error_message = "must be one of: Private, Public"
+    error_message = "must be one of: \"Private\", \"Public\""
   }
   validation {
     condition = alltrue([
@@ -406,6 +430,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
